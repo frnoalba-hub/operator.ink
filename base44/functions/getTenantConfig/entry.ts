@@ -1,14 +1,32 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+
+const json = (body: object, status = 200) => Response.json(body, {
+  status,
+  headers: {
+    'Cache-Control': 'no-store, private',
+    'X-Content-Type-Options': 'nosniff',
+  },
+});
+
+function getBearerToken(req: Request) {
+  const header = req.headers.get('authorization') || '';
+  return header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+}
 
 Deno.serve(async (req) => {
-  try {
-    const base44 = createClientFromRequest(req);
-    const { phoneNumber, tenantId } = await req.json();
+  const expectedToken = Deno.env.get('TENANT_CONFIG_SERVICE_KEY');
 
+  if (!expectedToken || getBearerToken(req) !== expectedToken) {
+    return json({ ok: false, error: 'Unauthorized' }, 401);
+  }
+
+  try {
+    const { phoneNumber, tenantId } = await req.json();
     if (!phoneNumber && !tenantId) {
-      return Response.json({ ok: false, error: 'phoneNumber or tenantId required' }, { status: 400 });
+      return json({ ok: false, error: 'phoneNumber or tenantId required' }, 400);
     }
 
+    const base44 = createClientFromRequest(req);
     const skills = await base44.asServiceRole.entities.ActivatedSkill.list();
 
     let match = null;
@@ -17,23 +35,24 @@ Deno.serve(async (req) => {
       let config = {};
       try {
         config = typeof skill.config === 'string' ? JSON.parse(skill.config || '{}') : (skill.config || {});
-      } catch { continue; }
-
-      if (phoneNumber && config.twilio_phone_number === phoneNumber) {
-        match = { skill, config };
-        break;
+      } catch {
+        continue;
       }
-      if (tenantId && skill.customer_id === tenantId) {
+
+      if (
+        (phoneNumber && config.twilio_phone_number === phoneNumber) ||
+        (tenantId && skill.customer_id === tenantId)
+      ) {
         match = { skill, config };
         break;
       }
     }
 
-    if (!match) {
-      return Response.json({ ok: false, error: 'No tenant found for this number' }, { status: 404 });
-    }
+    if (!match) return json({ ok: false, error: 'Tenant not found' }, 404);
 
-    return Response.json({
+    // This secret-bearing payload is service-to-service only. The endpoint rejects
+    // all requests that do not carry the configured service authorization token.
+    return json({
       ok: true,
       tenant: {
         id: match.skill.customer_id || match.skill.id,
@@ -47,7 +66,7 @@ Deno.serve(async (req) => {
         status: match.skill.status,
       },
     });
-  } catch (err) {
-    return Response.json({ ok: false, error: err.message }, { status: 500 });
+  } catch {
+    return json({ ok: false, error: 'Request failed' }, 500);
   }
 });

@@ -1,21 +1,27 @@
-import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { motion, AnimatePresence } from 'framer-motion';
+// @ts-nocheck
+import { useEffect, useId, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Mail, Clock, DollarSign, FileText,
-  Download, Eye, ChevronDown, ChevronUp, Paperclip, User
+  ChevronDown,
+  Download,
+  Eye,
+  FileText,
+  Paperclip,
+  RefreshCw,
+  X,
 } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
 import SEO from '@/components/SEO';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import moment from 'moment';
 
 const SERVICE_LABELS = {
   'web-design': 'Web Design & Operations',
-  'seo': 'GEO, AEO & SEO',
-  'workflows': 'Workflows & AI Agents',
-  'ads': 'Ads & Brand Identity',
-  'multiple': 'Multiple Services',
+  seo: 'GEO, AEO & SEO',
+  workflows: 'Workflows & AI Agents',
+  ads: 'Ads & Brand Identity',
+  'lead-handling': 'Lead Handling & Follow-up',
+  'internal-tools': 'Company-specific Software',
+  'streaming-production': 'Streaming Production',
+  multiple: 'Multiple Services',
 };
 
 const BUDGET_LABELS = {
@@ -23,116 +29,239 @@ const BUDGET_LABELS = {
   '5k-15k': '$5k – $15k',
   '15k-50k': '$15k – $50k',
   '50k-plus': '$50k+',
-  'not-sure': 'Not Sure',
+  'not-sure': 'Not sure',
 };
 
 const TIMELINE_LABELS = {
-  'asap': 'ASAP',
-  '1-month': 'Within 1 Month',
-  '1-3-months': '1–3 Months',
-  '3-plus': '3+ Months',
-  'flexible': 'Flexible',
+  asap: 'ASAP',
+  '1-month': 'Within 1 month',
+  '1-3-months': '1–3 months',
+  '3-plus': '3+ months',
+  flexible: 'Flexible',
 };
 
-const LEADS_TITLE = 'Leads — Intake & CRM | Operator.ink';
-const LEADS_DESC = 'Operator.ink leads: Intake forms, CRM, lead management. Web design, GEO/AEO/SEO, AI workflows, ads inquiries. Track status, budget, timeline.';
+const STATUS_OPTIONS = [
+  { value: 'new', label: 'New' },
+  { value: 'reviewed', label: 'Reviewed' },
+  { value: 'in-progress', label: 'In progress' },
+  { value: 'closed', label: 'Closed' },
+];
 
-const STATUS_CONFIG = {
-  'new':        { color: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/40', dot: 'bg-cyan-400' },
-  'reviewed':   { color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/40', dot: 'bg-yellow-400' },
-  'in-progress':{ color: 'bg-violet-500/20 text-violet-400 border-violet-500/40', dot: 'bg-violet-400' },
-  'closed':     { color: 'bg-zinc-700/50 text-zinc-400 border-zinc-600/40', dot: 'bg-zinc-500' },
-};
+const LEADS_TITLE = 'Lead submissions | Operator.ink';
+const LEADS_DESC = 'Private Operator.ink lead review workspace.';
 
 function isImage(url) {
-  return /\.(jpg|jpeg|png|gif|webp|svg)(\?|$)/i.test(url);
+  return /\.(avif|gif|jpe?g|png|svg|webp)(\?|$)/i.test(url);
 }
 
 function getFileName(url) {
   try {
     const parts = new URL(url).pathname.split('/');
-    return decodeURIComponent(parts[parts.length - 1]) || 'attachment';
+    return decodeURIComponent(parts.at(-1)) || 'Attachment';
   } catch {
-    return 'attachment';
+    return 'Attachment';
   }
 }
 
-function AttachmentPreview({ url, index }) {
+function toDate(value) {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime()) ? date : null;
+}
+
+function formatDate(value, includeTime = false) {
+  const date = toDate(value);
+  if (!date) return 'Date unavailable';
+
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    ...(includeTime ? { hour: 'numeric', minute: '2-digit' } : {}),
+  }).format(date);
+}
+
+function Attachment({ url, index }) {
   const [previewOpen, setPreviewOpen] = useState(false);
-  const img = isImage(url);
+  const dialogRef = useRef(null);
+  const triggerRef = useRef(null);
+  const closeRef = useRef(null);
+  const titleId = useId();
+  const image = isImage(url);
   const name = getFileName(url);
 
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (previewOpen && !dialog.open) {
+      dialog.showModal();
+      requestAnimationFrame(() => closeRef.current?.focus());
+    } else if (!previewOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [previewOpen]);
+
+  const handleClose = () => {
+    setPreviewOpen(false);
+  };
+
+  const handleDialogClose = () => {
+    setPreviewOpen(false);
+    requestAnimationFrame(() => triggerRef.current?.focus());
+  };
+
   return (
-    <>
-      <div className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 overflow-hidden">
-        {img ? (
-          <img
-            src={url}
-            alt={name}
-            className="w-14 h-14 object-cover rounded-lg flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
-            onClick={() => setPreviewOpen(true)}
-          />
-        ) : (
-          <div className="w-14 h-14 rounded-lg bg-zinc-800 flex items-center justify-center flex-shrink-0">
-            <FileText className="w-6 h-6 text-zinc-500" />
-          </div>
-        )}
-        <div className="flex-1 min-w-0">
-          <p className="text-xs text-zinc-400 truncate">{name}</p>
-          <p className="text-xs text-zinc-600 mt-0.5">File {index + 1}</p>
-        </div>
-        <div className="flex flex-col gap-1">
-          {img && (
-            <button
-              onClick={() => setPreviewOpen(true)}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300 transition-colors"
-              aria-label={`View attachment ${name}`}
+    <li className="leads-attachment">
+      {image ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          className="leads-attachment__preview"
+          onClick={() => setPreviewOpen(true)}
+          aria-label={`Preview ${name}`}
+        >
+          <img src={url} alt="" className="leads-attachment__thumbnail" />
+          <Eye aria-hidden="true" className="leads-attachment__preview-icon" />
+        </button>
+      ) : (
+        <span className="leads-attachment__file-icon" aria-hidden="true">
+          <FileText />
+        </span>
+      )}
+
+      <span className="leads-attachment__copy">
+        <strong className="leads-attachment__name">{name}</strong>
+        <span className="leads-attachment__number">Attachment {index + 1}</span>
+      </span>
+
+      <a
+        href={url}
+        download
+        target="_blank"
+        rel="noopener noreferrer"
+        className="leads-attachment__download"
+        aria-label={`Open or download ${name}`}
+      >
+        <Download aria-hidden="true" />
+        <span>Open file</span>
+      </a>
+
+      {image && (
+        <dialog
+          ref={dialogRef}
+          className="leads-dialog"
+          aria-labelledby={titleId}
+          onCancel={(event) => {
+            event.preventDefault();
+            handleClose();
+          }}
+          onClose={handleDialogClose}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) handleClose();
+          }}
+        >
+          <div className="leads-dialog__frame">
+            <div className="leads-dialog__header">
+              <h2 id={titleId} className="leads-dialog__title">
+                {name}
+              </h2>
+              <button
+                ref={closeRef}
+                type="button"
+                className="leads-dialog__close"
+                onClick={handleClose}
+                aria-label="Close attachment preview"
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
+            <img src={url} alt={name} className="leads-dialog__image" />
+            <a
+              href={url}
+              download
+              target="_blank"
+              rel="noopener noreferrer"
+              className="leads-dialog__download"
             >
-              <Eye className="w-3 h-3" /> View
-            </button>
-          )}
-          <a
-            href={url}
-            download
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-xs text-cyan-400 border border-cyan-500/20 transition-colors"
-            aria-label={`Download ${name}`}
-          >
-            <Download className="w-3 h-3" /> Download
-          </a>
-        </div>
+              <Download aria-hidden="true" />
+              Open original
+            </a>
+          </div>
+        </dialog>
+      )}
+    </li>
+  );
+}
+
+function LeadDetails({ lead, panelId, triggerId }) {
+  const submittedDate = toDate(lead.created_date);
+
+  return (
+    <section
+      id={panelId}
+      className="leads-details"
+      aria-labelledby={triggerId}
+    >
+      <div className="leads-details__contact">
+        <h3>Contact</h3>
+        <a href={`mailto:${lead.client_email}`}>{lead.client_email}</a>
+        {lead.company && <p>{lead.company}</p>}
       </div>
 
-      {/* Full-screen image preview */}
-      <AnimatePresence>
-        {previewOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-6"
-            onClick={() => setPreviewOpen(false)}
-          >
-            <motion.img
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
-              src={url}
-              alt={name}
-              className="max-w-full max-h-full rounded-2xl object-contain"
-              onClick={(e) => e.stopPropagation()}
-            />
-            <button
-              onClick={() => setPreviewOpen(false)}
-              className="absolute top-5 right-5 text-white/60 hover:text-white text-2xl font-bold"
-            >
-              ✕
-            </button>
-          </motion.div>
+      <dl className="leads-facts">
+        <div>
+          <dt>Service</dt>
+          <dd>{SERVICE_LABELS[lead.service] || lead.service || 'Not specified'}</dd>
+        </div>
+        <div>
+          <dt>Budget</dt>
+          <dd>{BUDGET_LABELS[lead.budget] || lead.budget || 'Not specified'}</dd>
+        </div>
+        <div>
+          <dt>Timeline</dt>
+          <dd>{TIMELINE_LABELS[lead.timeline] || lead.timeline || 'Not specified'}</dd>
+        </div>
+      </dl>
+
+      {lead.conditional_answer && (
+        <div className="leads-details__section">
+          <h3>Follow-up answer</h3>
+          <p>{lead.conditional_answer}</p>
+        </div>
+      )}
+
+      <div className="leads-details__section">
+        <h3>Project scope</h3>
+        <p className="leads-details__scope">
+          {lead.scope || 'No project scope was provided.'}
+        </p>
+      </div>
+
+      {lead.file_urls?.length > 0 && (
+        <div className="leads-details__section">
+          <h3 className="leads-details__attachments-heading">
+            <Paperclip aria-hidden="true" />
+            Attachments ({lead.file_urls.length})
+          </h3>
+          <ul className="leads-attachments">
+            {lead.file_urls.map((url, index) => (
+              <Attachment key={`${url}-${index}`} url={url} index={index} />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <p className="leads-details__submitted">
+        Submitted{' '}
+        {submittedDate ? (
+          <time dateTime={submittedDate.toISOString()}>
+            {formatDate(lead.created_date, true)}
+          </time>
+        ) : (
+          'on an unavailable date'
         )}
-      </AnimatePresence>
-    </>
+      </p>
+    </section>
   );
 }
 
@@ -140,182 +269,223 @@ export default function Leads() {
   const [expandedId, setExpandedId] = useState(null);
   const queryClient = useQueryClient();
 
-  const { data: leads = [], isLoading } = useQuery({
+  const {
+    data: leads = [],
+    error,
+    isError,
+    isFetching,
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ['leads'],
     queryFn: () => base44.entities.LeadSubmission.list('-created_date', 5000),
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.LeadSubmission.update(id, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['leads'] }),
+    onMutate: async ({ id, data }) => {
+      await queryClient.cancelQueries({ queryKey: ['leads'] });
+      const previousLeads = queryClient.getQueryData(['leads']);
+
+      queryClient.setQueryData(['leads'], (current = []) =>
+        current.map((lead) => (lead.id === id ? { ...lead, ...data } : lead)),
+      );
+
+      return { previousLeads };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousLeads) {
+        queryClient.setQueryData(['leads'], context.previousLeads);
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['leads'] }),
   });
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-black text-white flex items-center justify-center">
-        <div className="w-6 h-6 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  const updateStatus = (lead, status) => {
+    if (status === (lead.status || 'new')) return;
+    updateMutation.mutate({ id: lead.id, data: { status } });
+  };
 
   return (
     <>
       <SEO title={LEADS_TITLE} description={LEADS_DESC} noIndex />
-      <div className="min-h-screen bg-black text-white p-6 sm:p-10" style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif" }}>
-      <div className="max-w-4xl mx-auto">
-        <div className="flex items-center gap-3 mb-2">
-          <span className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse" />
-          <span className="text-xs uppercase tracking-widest text-zinc-500 font-bold">Dashboard</span>
-        </div>
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-4xl font-extrabold tracking-tight">Lead Submissions</h1>
-          <span className="text-sm text-zinc-500">{leads.length} total</span>
-        </div>
+      <a className="leads-skip" href="#leads-content">
+        Skip to lead submissions
+      </a>
 
-        {leads.length === 0 ? (
-          <div className="rounded-2xl border border-zinc-800 p-12 text-center text-zinc-500">
-            No submissions yet.
+      <main id="leads-content" className="leads-shell">
+        <header className="leads-header">
+          <a className="leads-brand" href="/" aria-label="Operator.ink home">
+            <img src="/operator-wordmark.png" alt="Operator.ink" />
+          </a>
+          <div className="leads-header__copy">
+            <p className="leads-header__context">Private workspace</p>
+            <h1>Lead submissions</h1>
+            <p>Review incoming briefs, attachments, and follow-up status.</p>
           </div>
-        ) : (
-          <div className="space-y-3">
-            {leads.map((lead) => {
-              const expanded = expandedId === lead.id;
-              const sc = STATUS_CONFIG[lead.status] || STATUS_CONFIG['new'];
-              return (
-                <motion.div
-                  key={lead.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="rounded-2xl border border-zinc-800 overflow-hidden"
-                  style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0))' }}
-                >
-                  {/* Header */}
-                  <button
-                    onClick={() => setExpandedId(expanded ? null : lead.id)}
-                    className="w-full flex items-center gap-4 p-5 text-left hover:bg-white/[0.025] transition-colors"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center flex-shrink-0">
-                      <User className="w-5 h-5 text-zinc-400" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-white">{lead.client_name}</span>
-                        {lead.company && <span className="text-zinc-500 text-sm">· {lead.company}</span>}
-                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-xs font-semibold ${sc.color}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${sc.dot}`} />
-                          {lead.status || 'new'}
-                        </span>
-                        {lead.file_urls?.length > 0 && (
-                          <span className="flex items-center gap-1 text-xs text-zinc-500">
-                            <Paperclip className="w-3 h-3" />{lead.file_urls.length}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 mt-1 text-xs text-zinc-500 flex-wrap">
-                        <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{lead.client_email}</span>
-                        {lead.service && <span>{SERVICE_LABELS[lead.service] || lead.service}</span>}
-                        <span>{moment(lead.created_date).fromNow()}</span>
-                      </div>
-                    </div>
-                    {expanded ? <ChevronUp className="w-5 h-5 text-zinc-500 flex-shrink-0" /> : <ChevronDown className="w-5 h-5 text-zinc-500 flex-shrink-0" />}
-                  </button>
+          {!isLoading && !isError && (
+            <p className="leads-header__count" aria-live="polite">
+              <strong>{leads.length}</strong>{' '}
+              {leads.length === 1 ? 'submission' : 'submissions'}
+            </p>
+          )}
+        </header>
 
-                  {/* Expanded */}
-                  <AnimatePresence>
-                    {expanded && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="overflow-hidden"
-                      >
-                        <div className="border-t border-zinc-800 p-5 space-y-5">
-
-                          {/* Key Info Pills */}
-                          <div className="flex flex-wrap gap-2">
-                            {lead.budget && (
-                              <Pill icon={DollarSign} label={BUDGET_LABELS[lead.budget] || lead.budget} />
-                            )}
-                            {lead.timeline && (
-                              <Pill icon={Clock} label={TIMELINE_LABELS[lead.timeline] || lead.timeline} />
-                            )}
-                            {lead.service && (
-                              <Pill icon={FileText} label={SERVICE_LABELS[lead.service] || lead.service} />
-                            )}
-                          </div>
-
-                          {/* Follow-up Answer */}
-                          {lead.conditional_answer && (
-                            <div className="rounded-xl bg-zinc-900/60 border border-zinc-800 p-4">
-                              <p className="text-xs uppercase tracking-widest text-zinc-500 font-bold mb-1">Follow-up Answer</p>
-                              <p className="text-sm text-zinc-200">{lead.conditional_answer}</p>
-                            </div>
-                          )}
-
-                          {/* Scope */}
-                          <div className="rounded-xl bg-zinc-900/60 border border-zinc-800 p-4">
-                            <p className="text-xs uppercase tracking-widest text-zinc-500 font-bold mb-2">Project Scope</p>
-                            <p className="text-sm text-zinc-200 whitespace-pre-wrap leading-relaxed">{lead.scope}</p>
-                          </div>
-
-                          {/* Attachments */}
-                          {lead.file_urls?.length > 0 && (
-                            <div>
-                              <p className="text-xs uppercase tracking-widest text-zinc-500 font-bold mb-3">
-                                Attachments ({lead.file_urls.length})
-                              </p>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {lead.file_urls.map((url, i) => (
-                                  <AttachmentPreview key={i} url={url} index={i} />
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Status + Date */}
-                          <div className="flex items-center justify-between pt-2 border-t border-zinc-800 flex-wrap gap-3">
-                            <div className="flex items-center gap-3">
-                              <span className="text-xs uppercase tracking-widest text-zinc-500 font-bold">Status:</span>
-                              <Select
-                                value={lead.status || 'new'}
-                                onValueChange={(val) => updateMutation.mutate({ id: lead.id, data: { status: val } })}
-                              >
-                                <SelectTrigger className="w-40 bg-black border-zinc-800 text-white h-9">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="new">New</SelectItem>
-                                  <SelectItem value="reviewed">Reviewed</SelectItem>
-                                  <SelectItem value="in-progress">In Progress</SelectItem>
-                                  <SelectItem value="closed">Closed</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <span className="text-xs text-zinc-600">
-                              Submitted {moment(lead.created_date).format('MMM D, YYYY [at] h:mm A')}
-                            </span>
-                          </div>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </motion.div>
-              );
-            })}
+        {isLoading && (
+          <div className="leads-loading" role="status" aria-live="polite">
+            <span className="leads-loading__mark" aria-hidden="true" />
+            <p>Loading lead submissions…</p>
           </div>
         )}
-      </div>
-    </div>
-    </>
-  );
-}
 
-function Pill({ icon: Icon, label }) {
-  return (
-    <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-xs text-zinc-300">
-      <Icon className="w-3 h-3 text-zinc-500" />
-      {label}
-    </span>
+        {isError && (
+          <section className="leads-error" role="alert">
+            <p className="leads-error__eyebrow">The records did not load.</p>
+            <h2>Lead submissions are temporarily unavailable.</h2>
+            <p>
+              Confirm that this account has access, then try the request again.
+              {error?.message ? ' The underlying service returned an error.' : ''}
+            </p>
+            <button
+              type="button"
+              className="leads-error__retry"
+              onClick={() => refetch()}
+              disabled={isFetching}
+            >
+              <RefreshCw aria-hidden="true" />
+              {isFetching ? 'Trying again…' : 'Try again'}
+            </button>
+          </section>
+        )}
+
+        {!isLoading && !isError && leads.length === 0 && (
+          <section className="leads-empty">
+            <h2>No submissions yet.</h2>
+            <p>New project briefs will appear here after they are submitted.</p>
+          </section>
+        )}
+
+        {!isLoading && !isError && leads.length > 0 && (
+          <section className="leads-register" aria-label="Lead submission register">
+            <div className="leads-register__head" aria-hidden="true">
+              <span>Contact</span>
+              <span>Service</span>
+              <span>Received</span>
+              <span>Status</span>
+            </div>
+
+            <div className="leads-list" role="list">
+              {leads.map((lead, index) => {
+                const expanded = expandedId === lead.id;
+                const panelId = `lead-panel-${index}`;
+                const triggerId = `lead-trigger-${index}`;
+                const receivedDate = toDate(lead.created_date);
+                const statusUpdateFailed =
+                  updateMutation.isError && updateMutation.variables?.id === lead.id;
+                const statusUpdatePending =
+                  updateMutation.isPending && updateMutation.variables?.id === lead.id;
+                const statusUpdateSaved =
+                  updateMutation.isSuccess && updateMutation.variables?.id === lead.id;
+
+                return (
+                  <article
+                    key={lead.id}
+                    className={`leads-record${expanded ? ' is-expanded' : ''}`}
+                    role="listitem"
+                  >
+                    <div className="leads-row">
+                      <button
+                        id={triggerId}
+                        type="button"
+                        className="leads-row__disclosure"
+                        onClick={() => setExpandedId(expanded ? null : lead.id)}
+                        aria-expanded={expanded}
+                        aria-controls={panelId}
+                      >
+                        <span className="leads-row__identity">
+                          <strong>{lead.client_name || 'Unnamed contact'}</strong>
+                          {lead.company && <span>{lead.company}</span>}
+                        </span>
+                        <ChevronDown aria-hidden="true" className="leads-row__chevron" />
+                      </button>
+
+                      <p className="leads-row__service">
+                        {SERVICE_LABELS[lead.service] || lead.service || 'Not specified'}
+                      </p>
+
+                      <p className="leads-row__received">
+                        <span className="leads-row__mobile-label">Received</span>
+                        {receivedDate ? (
+                          <time dateTime={receivedDate.toISOString()}>
+                            {formatDate(lead.created_date)}
+                          </time>
+                        ) : (
+                          'Unavailable'
+                        )}
+                        {lead.file_urls?.length > 0 && (
+                          <span
+                            className="leads-row__attachment-count"
+                            aria-label={`${lead.file_urls.length} ${
+                              lead.file_urls.length === 1 ? 'attachment' : 'attachments'
+                            }`}
+                          >
+                            <Paperclip aria-hidden="true" />
+                            {lead.file_urls.length}
+                          </span>
+                        )}
+                      </p>
+
+                      <div className="leads-row__status">
+                        <label htmlFor={`lead-status-${index}`}>Status</label>
+                        <select
+                          id={`lead-status-${index}`}
+                          value={lead.status || 'new'}
+                          onChange={(event) => updateStatus(lead, event.target.value)}
+                          disabled={updateMutation.isPending}
+                          aria-label={`Status for ${lead.client_name || 'unnamed contact'}`}
+                          aria-describedby={
+                            statusUpdateFailed ? `lead-status-error-${index}` : undefined
+                          }
+                        >
+                          {STATUS_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="leads-row__feedback" aria-live="polite">
+                      {statusUpdatePending && <p>Saving status…</p>}
+                      {statusUpdateSaved && <p>Status saved.</p>}
+                      {statusUpdateFailed && (
+                        <p id={`lead-status-error-${index}`} role="alert">
+                          The status was not saved.{' '}
+                          <button
+                            type="button"
+                            onClick={() => updateMutation.mutate(updateMutation.variables)}
+                          >
+                            Try again
+                          </button>
+                        </p>
+                      )}
+                    </div>
+
+                    {expanded && (
+                      <LeadDetails
+                        lead={lead}
+                        panelId={panelId}
+                        triggerId={triggerId}
+                      />
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+      </main>
+    </>
   );
 }

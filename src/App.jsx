@@ -2,48 +2,108 @@ import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import { pagesConfig } from './pages.config'
-import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
+import SEO from '@/components/SEO';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
 const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
-
-/** Marketing pages that render immediately without waiting for auth/public-settings. Reduces timeout risk. */
-const PUBLIC_PATHS = ['/', '/Home', '/Pilot', '/Services', '/InventoryDashboard'];
+const PRIVATE_PAGES = new Set(['Leads']);
 
 const LayoutWrapper = ({ children, currentPageName }) => Layout ?
   <Layout currentPageName={currentPageName}>{children}</Layout>
   : <>{children}</>;
 
-const AuthenticatedApp = () => {
-  const location = useLocation();
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
-  const isPublicRoute = PUBLIC_PATHS.includes(location.pathname);
+const HashScroll = () => {
+  const { hash, pathname } = useLocation();
 
-  // Public routes: render immediately. Auth runs in background. Avoids timeout on slow base44 API.
-  const shouldBlock = !isPublicRoute && (isLoadingPublicSettings || isLoadingAuth);
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+    const targetId = decodeURIComponent(hash.slice(1));
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(targetId)?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash, pathname]);
 
-  if (shouldBlock) {
+  return null;
+};
+
+const PrivatePage = ({ children }) => {
+  const {
+    user,
+    isAuthenticated,
+    isLoadingAuth,
+    isLoadingPublicSettings,
+    authError,
+    navigateToLogin,
+    logout,
+  } = useAuth();
+
+  if (isLoadingPublicSettings || isLoadingAuth) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
-      </div>
+      <>
+        <SEO title="Private workspace | Operator.ink" noIndex />
+        <main className="private-gate" aria-live="polite" aria-busy="true">
+          <span className="private-gate__loader" aria-hidden="true" />
+          <p>Checking access…</p>
+        </main>
+      </>
     );
   }
 
-  // Handle auth errors only when on protected routes (public pages are allowed without auth)
-  if (!isPublicRoute && authError) {
-    if (authError.type === 'user_not_registered') {
-      return <UserNotRegisteredError />;
-    } else if (authError.type === 'auth_required') {
-      navigateToLogin();
-      return null;
-    }
+  if (authError?.type === 'user_not_registered') {
+    return (
+      <>
+        <SEO title="Access restricted | Operator.ink" noIndex />
+        <UserNotRegisteredError />
+      </>
+    );
   }
 
+  if (!isAuthenticated) {
+    return (
+      <>
+        <SEO title="Private workspace | Operator.ink" noIndex />
+        <main className="private-gate">
+          <p className="private-gate__label">Private workspace</p>
+          <h1>Sign in to continue.</h1>
+          <p>Lead records are only available to an authorized Operator.ink account.</p>
+          <button type="button" className="signal-action" onClick={navigateToLogin}>
+            Sign in
+          </button>
+        </main>
+      </>
+    );
+  }
+
+  if (user?.role !== 'admin') {
+    return (
+      <>
+        <SEO title="Access restricted | Operator.ink" noIndex />
+        <main className="private-gate">
+          <p className="private-gate__label">Administrator workspace</p>
+          <h1>Your account does not have access.</h1>
+          <p>Lead records are limited to Operator.ink administrators.</p>
+          <button type="button" className="signal-action" onClick={() => logout()}>
+            Sign out
+          </button>
+        </main>
+      </>
+    );
+  }
+
+  return children;
+};
+
+const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route path="/" element={
@@ -51,14 +111,23 @@ const AuthenticatedApp = () => {
           <MainPage />
         </LayoutWrapper>
       } />
-      {Object.entries(Pages).map(([path, Page]) => (
+      <Route path={`/${mainPageKey}`} element={<Navigate to="/" replace />} />
+      {Object.entries(Pages).filter(([path]) => path !== mainPageKey).map(([path, Page]) => (
         <Route
           key={path}
           path={`/${path}`}
           element={
-            <LayoutWrapper currentPageName={path}>
-              <Page />
-            </LayoutWrapper>
+            PRIVATE_PAGES.has(path) ? (
+              <PrivatePage>
+                <LayoutWrapper currentPageName={path}>
+                  <Page />
+                </LayoutWrapper>
+              </PrivatePage>
+            ) : (
+              <LayoutWrapper currentPageName={path}>
+                <Page />
+              </LayoutWrapper>
+            )
           }
         />
       ))}
@@ -74,6 +143,7 @@ function App() {
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
         <Router>
+          <HashScroll />
           <AuthenticatedApp />
         </Router>
         <Toaster />

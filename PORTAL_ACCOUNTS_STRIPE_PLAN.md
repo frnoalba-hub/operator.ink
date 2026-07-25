@@ -57,7 +57,7 @@ functions/createStripeCheckout.ts
 ```
 
 - Accepts: `portal_user_id`, `project_id`, `success_url`, `cancel_url`
-- Creates Stripe Checkout Session with Price ID (e.g. $3,999 Pilot)
+- Creates a Stripe Checkout Session from an approved project-specific quote
 - Returns `{ url }` for redirect
 
 **Webhook:**
@@ -74,7 +74,7 @@ functions/stripeWebhook.ts
 
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
-- `STRIPE_PRICE_ID_PILOT` (or similar)
+- A project- or service-specific Stripe Price ID
 - `VITE_STRIPE_PUBLISHABLE_KEY` (frontend)
 
 ---
@@ -111,5 +111,5 @@ functions/stripeWebhook.ts
 ## Open questions
 
 - Should we keep the anonymous form as a fallback (e.g. "Submit without account" → you contact them manually)?
-- Which price to use: Pilot $3,999, or a different Portal-specific price?
+- Should every project use a custom approved quote, or should selected services have fixed prices?
 - Any approval step before client can pay (e.g. you quote first, then they pay)?

@@ -4,13 +4,14 @@ Marketing and product site for **Operator.ink**: find customers for digital ops,
 
 ## Focus
 
-- **Pages:** Home, Services, Pilot, Portal, Leads, Inventory Dashboard — keep messaging aligned with customer acquisition and demos.
-- **Style:** `retro-theme` CSS vars + Tailwind; follow existing pages (`Home.jsx`, `Services.jsx`, `InventoryDashboard.jsx`) for patterns.
+- **Pages:** Home, Accessibility, Portal, and protected Leads. `/Services` is a compatibility redirect to the Home capabilities section.
+- **Style:** Use the Operator Black Ledger system in `retro-theme.css`: near-black, warm ivory, cobalt, large readable type, and real work as proof.
 - **Stack:** React, Framer Motion, Lucide, Base44 Vite plugin as configured.
 
 ## Don’t
 
-- Don’t reintroduce Twitch/streamer analytics or hidden marketing experiments without explicit direction.
+- Don’t reintroduce admissions, healthcare, census, bed-tracking, fake dashboards, RGB effects, grids, generic bento cards, or hidden marketing experiments.
+- Don’t expose protected Base44 entities or service credentials to browser clients.
 
 ---
 *Scoped rules for operator.ink.*

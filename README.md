@@ -32,6 +32,16 @@ Run the app: `npm run dev`
 
 Open [Base44.com](http://Base44.com) and click on Publish.
 
+**Production security checklist**
+
+The production site is Base44-hosted, so `vercel.json` is only used if this repository is deployed through Vercel. Before each Base44 release:
+
+1. In Dashboard → Data → `LeadSubmission` permissions, allow public `Create` for the intake form and restrict `Read`, `Update`, and `Delete` to users whose built-in role is `admin`.
+2. In Dashboard → Security → Settings, enable **Prevent Embedding** and **Restrict Browser Features**.
+3. Run Base44's Security Scan after any change to forms, entities, authentication, or integrations.
+4. Set `TENANT_CONFIG_SERVICE_KEY` as a Base44 secret for authorized server-to-server tenant lookups. Never add this value to `VITE_*`, browser code, logs, or Git.
+5. Confirm `/Portal` and `/Leads` return a `noindex` directive from the production host. Both pages also include a meta directive in the application.
+
 **Docs & Support**
 
 Documentation: [https://docs.base44.com/Integrations/Using-GitHub](https://docs.base44.com/Integrations/Using-GitHub)

@@ -19,8 +19,12 @@
       "enum": [
         "web-design",
         "seo",
+        "lead-handling",
+        "internal-tools",
         "workflows",
         "ads",
+        "streaming-production",
+        "General",
         "multiple"
       ],
       "description": "Service requested"

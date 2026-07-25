@@ -1,314 +1,418 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { Upload, X, FileText, Image as ImageIcon, Check, AlertCircle } from 'lucide-react';
-import { createPageUrl } from '@/utils';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, FileText, LockKeyhole, Upload, X } from 'lucide-react';
 import SEO from '@/components/SEO';
-import StickyNav from '../components/StickyNav';
-import GridOverlay from '../components/GridOverlay';
-import BackToHome from '../components/BackToHome';
+import StickyNav from '@/components/StickyNav';
+import SiteFooter from '@/components/SiteFooter';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 
-const LINKEDIN_URL = "https://www.linkedin.com/in/franciscoalbavc/";
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_FILES = 20;
 const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
 
-function validateEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const EMPTY_ERRORS = {
+  name: undefined,
+  email: undefined,
+  projectName: undefined,
+  subject: undefined,
+  notes: undefined,
+  files: undefined,
+};
+
+function validEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-const STORAGE_KEY = 'operator_portal_draft';
-
-const PORTAL_TITLE = 'Portal — Submit Project | Operator.ink';
-const PORTAL_DESC = 'Operator.ink portal: Submit your project brief, files, and get started. System initialization for web design, GEO/AEO/SEO, AI workflows, ads.';
-
 export default function Portal() {
+  const {
+    user,
+    isAuthenticated,
+    isLoadingAuth,
+    isLoadingPublicSettings,
+    navigateToLogin,
+  } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [projectName, setProjectName] = useState('');
+  const [subject, setSubject] = useState('');
   const [notes, setNotes] = useState('');
   const [files, setFiles] = useState([]);
-  const [errors, setErrors] = useState({});
-  const [touched, setTouched] = useState({});
-  const [submitting, setSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState(null);
+  const [errors, setErrors] = useState(EMPTY_ERRORS);
+  const [status, setStatus] = useState('idle');
+  const formRef = useRef(null);
+  const statusRef = useRef(null);
 
-  // Load draft from localStorage
   useEffect(() => {
-    try {
-      const draft = localStorage.getItem(STORAGE_KEY);
-      if (draft) {
-        const { name: n, email: e, projectName: p, notes: no } = JSON.parse(draft);
-        if (n) setName(n);
-        if (e) setEmail(e);
-        if (p) setProjectName(p);
-        if (no) setNotes(no);
-      }
-    } catch {}
-  }, []);
+    if (!user) return;
+    setName((current) => current || user.full_name || user.name || '');
+    setEmail((current) => current || user.email || '');
+  }, [user]);
 
-  // Save draft (notes only; files can't be stored)
-  useEffect(() => {
-    const draft = { name, email, projectName, notes };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
-  }, [name, email, projectName, notes]);
-
-  const handleFileAdd = (e) => {
-    const incoming = Array.from(e.target.files);
-    const valid = [];
-    const newErrors = [];
-    incoming.forEach(file => {
-      if (!ALLOWED_TYPES.includes(file.type)) {
-        newErrors.push(`"${file.name}" — PNG, JPG, WEBP or PDF only`);
-      } else if (file.size > MAX_FILE_SIZE) {
-        newErrors.push(`"${file.name}" — max 10 MB`);
-      } else if (files.length + valid.length >= MAX_FILES) {
-        newErrors.push(`Max ${MAX_FILES} files`);
-      } else {
-        valid.push(file);
-      }
-    });
-    if (newErrors.length) setErrors(prev => ({ ...prev, files: newErrors.join('. ') }));
-    setFiles(prev => [...prev, ...valid]);
-    e.target.value = '';
+  const clearFieldError = (field) => {
+    setErrors((current) => ({ ...current, [field]: undefined }));
+    if (status !== 'idle') setStatus('idle');
   };
-
-  const removeFile = (idx) => setFiles(prev => prev.filter((_, i) => i !== idx));
 
   const validate = () => {
-    const e = {};
-    if (!name.trim()) e.name = 'Name required';
-    if (!email.trim()) e.email = 'Email required';
-    else if (!validateEmail(email)) e.email = 'Valid email required';
-    if (!projectName.trim()) e.projectName = 'Project name required';
-    if (!notes.trim()) e.notes = 'Please describe what you want';
-    else if (notes.trim().length < 20) e.notes = 'At least 20 characters';
-    setErrors(e);
-    setTouched({ name: true, email: true, projectName: true, notes: true });
-    return Object.keys(e).length === 0;
+    const next = {
+      ...EMPTY_ERRORS,
+      name: name.trim().length < 2 ? 'Enter your name.' : undefined,
+      email: validEmail(email.trim()) ? undefined : 'Enter a valid email address.',
+      projectName: projectName.trim() ? undefined : 'Enter the project or account name.',
+      subject: subject.trim().length >= 3 ? undefined : 'Add a short subject for this update.',
+      notes: notes.trim().length >= 20 ? undefined : 'Add at least 20 characters so the next action is clear.',
+    };
+
+    const hasErrors = Object.values(next).some(Boolean);
+    setErrors(next);
+
+    if (hasErrors) {
+      requestAnimationFrame(() => {
+        formRef.current?.querySelector('[aria-invalid="true"]')?.focus();
+      });
+    }
+
+    return !hasErrors;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const addFiles = (fileList) => {
+    const accepted = [];
+    const rejected = [];
+
+    Array.from(fileList ?? []).forEach((file) => {
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        rejected.push(`${file.name}: use PNG, JPG, WEBP, or PDF`);
+      } else if (file.size > MAX_FILE_SIZE) {
+        rejected.push(`${file.name}: exceeds 10 MB`);
+      } else if (files.length + accepted.length >= MAX_FILES) {
+        rejected.push(`A maximum of ${MAX_FILES} files can be sent at once`);
+      } else {
+        accepted.push(file);
+      }
+    });
+
+    setFiles((current) => [...current, ...accepted]);
+    setErrors((current) => ({ ...current, files: rejected.join('. ') || undefined }));
+    if (status !== 'idle') setStatus('idle');
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
     if (!validate()) return;
 
-    setSubmitting(true);
-    setSubmitStatus(null);
+    setStatus('submitting');
+
     try {
-      const uploadedUrls = [];
+      const fileUrls = [];
+
       for (const file of files) {
-        const { file_url } = await base44.integrations.Core.UploadFile({ file });
-        uploadedUrls.push(file_url);
+        const upload = await base44.integrations.Core.UploadFile({ file });
+        if (!upload?.file_url) throw new Error('Upload did not return a file URL.');
+        fileUrls.push(upload.file_url);
       }
 
       await base44.entities.LeadSubmission.create({
-        client_name: name,
-        client_email: email,
-        company: projectName,
+        client_name: name.trim(),
+        client_email: email.trim(),
+        company: projectName.trim(),
         service: 'multiple',
-        scope: `[Portal] ${notes}`,
-        file_urls: uploadedUrls,
+        scope: `[Client workspace]\n${subject.trim()}\n\n${notes.trim()}`,
+        file_urls: fileUrls,
         status: 'new',
       });
 
-      setSubmitStatus('success');
-      setName('');
-      setEmail('');
       setProjectName('');
+      setSubject('');
       setNotes('');
       setFiles([]);
-      setTouched({});
-      localStorage.removeItem(STORAGE_KEY);
+      setErrors(EMPTY_ERRORS);
+      setStatus('success');
+      requestAnimationFrame(() => statusRef.current?.focus());
     } catch {
-      setSubmitStatus('error');
-    } finally {
-      setSubmitting(false);
-      setTimeout(() => setSubmitStatus(null), 6000);
+      setStatus('error');
+      requestAnimationFrame(() => statusRef.current?.focus());
     }
   };
 
-  const inputClass = (field) =>
-    `w-full px-4 py-3 rounded-xl border bg-black/40 text-[var(--retro-text)] placeholder-[var(--retro-text-dim)] focus:ring-1 outline-none transition-all ${
-      touched[field] && errors[field]
-        ? 'border-red-500 focus:border-red-500'
-        : 'border-[var(--retro-border)] focus:border-[var(--retro-border-bright)]'
-    }`;
+  const authPending = isLoadingAuth || isLoadingPublicSettings;
 
   return (
     <>
-      <SEO title={PORTAL_TITLE} description={PORTAL_DESC} canonicalUrl="https://operator.ink/Portal" />
-      <div className="retro-theme min-h-screen antialiased overflow-x-hidden" style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif", background: 'var(--retro-bg)' }}>
-      <GridOverlay />
-      <StickyNav currentPage="portal" />
-      <main className="relative z-10 max-w-3xl mx-auto px-5 sm:px-8 lg:px-12 pt-24 pb-16">
-        <BackToHome />
+      <SEO
+        title="Client workspace | Operator.ink"
+        description="A private workspace for active Operator.ink clients to send project updates and files."
+        canonicalUrl="https://operator.ink/Portal"
+        noIndex
+      />
+      <div className="portal-shell">
+        <a className="skip-link" href="#portal-main">Skip to client workspace</a>
+        <StickyNav currentPage="portal" />
 
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <h1 className="text-3xl sm:text-4xl font-extrabold mb-2 tracking-tight">Client Portal</h1>
-          <p className="text-[var(--retro-text-muted)] mb-8">
-            Upload what you want for your website. Add images, leave notes, and we&apos;ll work through your project here.
-          </p>
-        </motion.div>
+        <main id="portal-main" className="portal-main">
+          {authPending ? (
+            <section className="portal-gateway" aria-live="polite" aria-busy="true">
+              <LockKeyhole className="portal-gateway__icon" aria-hidden="true" />
+              <p className="portal-context">Client workspace</p>
+              <h1 className="portal-title">Checking your sign-in.</h1>
+              <p className="portal-copy">This should only take a moment.</p>
+            </section>
+          ) : !isAuthenticated ? (
+            <section className="portal-gateway">
+              <LockKeyhole className="portal-gateway__icon" aria-hidden="true" />
+              <p className="portal-context">For active engagements</p>
+              <h1 className="portal-title">Client workspace.</h1>
+              <p className="portal-copy">
+                Sign in to send an update or supporting files for work already in progress.
+                If you are starting something new, use the public project brief instead.
+              </p>
+              <button type="button" className="portal-sign-in" onClick={navigateToLogin}>
+                Sign in to the workspace
+                <ArrowRight aria-hidden="true" />
+              </button>
+              <a className="portal-back-link" href="/#contact">
+                <ArrowLeft aria-hidden="true" />
+                Start a new project
+              </a>
+              <p className="portal-privacy">Project details are not saved as browser drafts.</p>
+            </section>
+          ) : (
+            <section className="portal-workspace" aria-labelledby="portal-heading">
+              <header className="portal-header">
+                <div>
+                  <p className="portal-context">Client workspace</p>
+                  <h1 id="portal-heading" className="portal-title">Send an update.</h1>
+                </div>
+                {user?.email ? (
+                  <p className="portal-session">
+                    Signed in as <span>{user.email}</span>
+                  </p>
+                ) : null}
+              </header>
 
-        <motion.form
-          onSubmit={handleSubmit}
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="retro-card rounded-2xl p-6 lg:p-8 space-y-6"
-        >
-          {submitStatus && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className={`rounded-xl px-4 py-3 flex gap-3 text-sm ${
-                submitStatus === 'success'
-                  ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
-                  : 'bg-red-500/10 border border-red-500/20 text-red-400'
-              }`}
-            >
-              {submitStatus === 'success' ? (
-                <>
-                  <Check className="w-5 h-5 flex-shrink-0" />
-                  <div>
-                    <p className="font-bold">Project submitted!</p>
-                    <p className="text-xs mt-1 opacity-90">We&apos;ll create your workspace and email you access. You can add more images and notes once you&apos;re in.</p>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                  <div>
-                    <p className="font-bold">Something went wrong</p>
-                    <p className="text-xs mt-1 opacity-90">Try again or email orders@operator.ink</p>
-                  </div>
-                </>
-              )}
-            </motion.div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-widest text-[var(--retro-text-dim)] mb-2">Your name *</label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                onBlur={() => setTouched(p => ({ ...p, name: true }))}
-                placeholder="Full name"
-                className={inputClass('name')}
-              />
-              {touched.name && errors.name && <p className="text-xs text-red-400 mt-1">{errors.name}</p>}
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-widest text-[var(--retro-text-dim)] mb-2">Email *</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onBlur={() => setTouched(p => ({ ...p, email: true }))}
-                placeholder="name@company.com"
-                className={inputClass('email')}
-              />
-              {touched.email && errors.email && <p className="text-xs text-red-400 mt-1">{errors.email}</p>}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-widest text-[var(--retro-text-dim)] mb-2">Project / site name *</label>
-            <input
-              type="text"
-              value={projectName}
-              onChange={(e) => setProjectName(e.target.value)}
-              onBlur={() => setTouched(p => ({ ...p, projectName: true }))}
-              placeholder="e.g. Acme Corp website"
-              className={inputClass('projectName')}
-            />
-            {touched.projectName && errors.projectName && <p className="text-xs text-red-400 mt-1">{errors.projectName}</p>}
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-widest text-[var(--retro-text-dim)] mb-2">Notes — what you want *</label>
-            <textarea
-              rows={5}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              onBlur={() => setTouched(p => ({ ...p, notes: true }))}
-              placeholder="Describe your vision, look & feel, pages needed, examples you like, etc."
-              className={`${inputClass('notes')} resize-none`}
-            />
-            <div className="flex justify-between mt-1">
-              <span className={`text-xs ${touched.notes && errors.notes ? 'text-red-400' : 'text-[var(--retro-text-dim)]'}`}>
-                {touched.notes && errors.notes ? errors.notes : `${notes.trim().length}/20 min`}
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-widest text-[var(--retro-text-dim)] mb-2">
-              Images — references, mockups, logos
-            </label>
-            <p className="text-xs text-[var(--retro-text-muted)] mb-2">PNG, JPG, WEBP, PDF — max {MAX_FILES} files, 10 MB each</p>
-            <div
-              className="relative rounded-xl border-2 border-dashed border-[var(--retro-border)] hover:border-[var(--retro-border-bright)] p-6 text-center cursor-pointer transition-colors"
-              onClick={() => document.getElementById('portal-file-upload').click()}
-            >
-              <Upload className="w-8 h-8 text-[var(--retro-text-dim)] mx-auto mb-2" />
-              <p className="text-sm text-[var(--retro-text-muted)]">Click to upload or drag files</p>
-              <input
-                id="portal-file-upload"
-                type="file"
-                multiple
-                accept=".png,.jpg,.jpeg,.webp,.pdf"
-                onChange={handleFileAdd}
-                className="sr-only"
-              />
-            </div>
-            {errors.files && <p className="text-xs text-red-400 mt-1">{errors.files}</p>}
-            {files.length > 0 && (
-              <div className="mt-4 space-y-2">
-                {files.map((file, idx) => (
-                  <div key={idx} className="flex items-center gap-3 px-4 py-2 rounded-lg bg-black/40 border border-[var(--retro-border)]">
-                    {file.type.startsWith('image/') ? (
-                      <ImageIcon className="w-4 h-4 text-[#00ccff] flex-shrink-0" />
-                    ) : (
-                      <FileText className="w-4 h-4 text-[var(--retro-text-muted)] flex-shrink-0" />
-                    )}
-                    <span className="text-sm text-[var(--retro-text)] truncate flex-1">{file.name}</span>
-                    <span className="text-xs text-[var(--retro-text-dim)]">{(file.size / 1024).toFixed(0)} KB</span>
-                    <button type="button" onClick={() => removeFile(idx)} className="text-[var(--retro-text-dim)] hover:text-red-400">
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
+              <div className="portal-intro">
+                <p>
+                  Use this page for decisions, access notes, files, or changes tied to an
+                  existing engagement. One clear update keeps the next action visible.
+                </p>
               </div>
-            )}
-          </div>
 
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="retro-rgb-btn w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl font-bold text-base disabled:opacity-50"
-            >
-              {submitting ? 'Submitting…' : 'Submit & create project'} <Check className="w-4 h-4" />
-            </button>
-            <p className="text-xs text-[var(--retro-text-dim)] mt-3 text-center">
-              We&apos;ll create your account and workspace. Need service, budget & timeline? <Link to={`${createPageUrl('Home')}#intake`} className="retro-link">System Initialization</Link>
-            </p>
-          </div>
-        </motion.form>
+              <form
+                ref={formRef}
+                className="portal-form"
+                onSubmit={submit}
+                noValidate
+                aria-describedby="portal-form-note"
+              >
+                <div
+                  ref={statusRef}
+                  className={`portal-status portal-status--${status}`}
+                  role={status === 'error' ? 'alert' : 'status'}
+                  aria-live="polite"
+                  tabIndex={status === 'success' || status === 'error' ? -1 : undefined}
+                >
+                  {status === 'success' ? (
+                    <p>
+                      <Check aria-hidden="true" />
+                      Your update was sent. We will follow up by email.
+                    </p>
+                  ) : null}
+                  {status === 'error' ? (
+                    <p>
+                      The update could not be sent. Try again, or email{' '}
+                      <a href="mailto:orders@operator.ink">orders@operator.ink</a>.
+                    </p>
+                  ) : null}
+                </div>
 
-        <p className="text-xs text-[var(--retro-text-dim)] mt-8 text-center">
-          Questions? <a href="mailto:orders@operator.ink" className="retro-link">orders@operator.ink</a> or <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className="retro-link">LinkedIn</a>
-        </p>
-      </main>
-    </div>
+                <div className="portal-form__row">
+                  <Field id="portal-name" label="Your name" error={errors.name}>
+                    <input
+                      id="portal-name"
+                      className={`portal-control${errors.name ? ' portal-control--error' : ''}`}
+                      autoComplete="name"
+                      value={name}
+                      onChange={(event) => {
+                        setName(event.target.value);
+                        clearFieldError('name');
+                      }}
+                      required
+                      aria-required="true"
+                      aria-invalid={Boolean(errors.name)}
+                      aria-describedby={errors.name ? 'portal-name-error' : undefined}
+                    />
+                  </Field>
+
+                  <Field id="portal-email" label="Email" error={errors.email}>
+                    <input
+                      id="portal-email"
+                      className={`portal-control${errors.email ? ' portal-control--error' : ''}`}
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(event) => {
+                        setEmail(event.target.value);
+                        clearFieldError('email');
+                      }}
+                      required
+                      aria-required="true"
+                      aria-invalid={Boolean(errors.email)}
+                      aria-describedby={errors.email ? 'portal-email-error' : undefined}
+                    />
+                  </Field>
+                </div>
+
+                <Field id="portal-project" label="Project or account" error={errors.projectName}>
+                  <input
+                    id="portal-project"
+                    className={`portal-control${errors.projectName ? ' portal-control--error' : ''}`}
+                    value={projectName}
+                    onChange={(event) => {
+                      setProjectName(event.target.value);
+                      clearFieldError('projectName');
+                    }}
+                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(errors.projectName)}
+                    aria-describedby={errors.projectName ? 'portal-project-error' : undefined}
+                  />
+                </Field>
+
+                <Field id="portal-subject" label="What is this update about?" error={errors.subject}>
+                  <input
+                    id="portal-subject"
+                    className={`portal-control${errors.subject ? ' portal-control--error' : ''}`}
+                    value={subject}
+                    onChange={(event) => {
+                      setSubject(event.target.value);
+                      clearFieldError('subject');
+                    }}
+                    placeholder="Example: Homepage copy approval"
+                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(errors.subject)}
+                    aria-describedby={errors.subject ? 'portal-subject-error' : undefined}
+                  />
+                </Field>
+
+                <Field
+                  id="portal-notes"
+                  label="Update and next action"
+                  error={errors.notes}
+                  hint={`${notes.trim().length} of 20 characters minimum`}
+                >
+                  <textarea
+                    id="portal-notes"
+                    className={`portal-control portal-control--textarea${errors.notes ? ' portal-control--error' : ''}`}
+                    rows={7}
+                    value={notes}
+                    onChange={(event) => {
+                      setNotes(event.target.value);
+                      clearFieldError('notes');
+                    }}
+                    placeholder="What changed, what do you need reviewed, and what should happen next?"
+                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(errors.notes)}
+                    aria-describedby={errors.notes ? 'portal-notes-error' : 'portal-notes-hint'}
+                  />
+                </Field>
+
+                <div
+                  className={`portal-field${errors.files ? ' portal-field--error' : ''}`}
+                  role="group"
+                  aria-labelledby="portal-files-label"
+                  aria-describedby={errors.files ? 'portal-files-error' : 'portal-files-hint'}
+                >
+                  <span id="portal-files-label" className="portal-label">Supporting files</span>
+                  <label className="portal-upload" htmlFor="portal-files">
+                    <Upload aria-hidden="true" />
+                    <span>
+                      <strong>Choose files</strong>
+                      <small>PNG, JPG, WEBP, or PDF. Up to 10 MB each.</small>
+                    </span>
+                    <input
+                      id="portal-files"
+                      className="portal-file-input"
+                      type="file"
+                      multiple
+                      accept=".png,.jpg,.jpeg,.webp,.pdf"
+                      aria-invalid={Boolean(errors.files)}
+                      aria-describedby={errors.files ? 'portal-files-error' : 'portal-files-hint'}
+                      onChange={(event) => {
+                        addFiles(event.target.files);
+                        event.target.value = '';
+                      }}
+                    />
+                  </label>
+                  {errors.files ? (
+                    <p id="portal-files-error" className="portal-error">{errors.files}</p>
+                  ) : (
+                    <p id="portal-files-hint" className="portal-hint">
+                      Optional. Send no more than {MAX_FILES} files at once.
+                    </p>
+                  )}
+
+                  {files.length > 0 ? (
+                    <ul className="portal-file-list" aria-label="Files ready to send">
+                      {files.map((file, index) => (
+                        <li className="portal-file" key={`${file.name}-${file.size}`}>
+                          <FileText aria-hidden="true" />
+                          <span>{file.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFiles((current) => current.filter((_, itemIndex) => itemIndex !== index));
+                              clearFieldError('files');
+                            }}
+                            aria-label={`Remove ${file.name}`}
+                          >
+                            <X aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+
+                <div className="portal-form__submit">
+                  <button
+                    type="submit"
+                    className="portal-submit"
+                    disabled={status === 'submitting'}
+                    aria-busy={status === 'submitting'}
+                  >
+                    {status === 'submitting' ? 'Sending update…' : 'Send update'}
+                    <ArrowRight aria-hidden="true" />
+                  </button>
+                  <p id="portal-form-note">
+                    Contact details, notes, and files are sent only when you submit this form.
+                    They are not stored as browser drafts.
+                  </p>
+                </div>
+              </form>
+            </section>
+          )}
+        </main>
+
+        <SiteFooter />
+      </div>
     </>
+  );
+}
+
+function Field({ id, label, error, hint = undefined, children }) {
+  return (
+    <div className={`portal-field${error ? ' portal-field--error' : ''}`}>
+      <label htmlFor={id} className="portal-label">
+        {label}
+        <span aria-hidden="true"> *</span>
+      </label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} className="portal-error">{error}</p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="portal-hint">{hint}</p>
+      ) : null}
+    </div>
   );
 }

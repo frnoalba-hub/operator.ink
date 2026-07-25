@@ -76,9 +76,10 @@ function getStaticTenant(env: Env, phone: string): { persona?: string; telegram_
 async function getTenantFromBase44(baseUrl: string, phone: string, env: Env) {
   if (!baseUrl) return null;
   const url = `${baseUrl.replace(/\/$/, "")}/functions/v1/getTenantConfig`;
-  const serviceKey = env.BASE44_SERVICE_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceKey = env.TENANT_CONFIG_SERVICE_KEY;
+  if (!serviceKey) return null;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (serviceKey) headers["Authorization"] = `Bearer ${serviceKey}`;
+  headers["Authorization"] = `Bearer ${serviceKey}`;
   try {
     const res = await fetch(url, {
       method: "POST",
