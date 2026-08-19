@@ -1,0 +1,43 @@
+{
+  "name": "ActivatedSkill",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Skill name"
+    },
+    "skill_slug": {
+      "type": "string",
+      "description": "Skill identifier slug"
+    },
+    "description": {
+      "type": "string",
+      "description": "Skill description"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the skill is active"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "active",
+      "description": "Skill status"
+    },
+    "activated_at": {
+      "type": "string",
+      "description": "When the skill was activated"
+    },
+    "config": {
+      "type": "object",
+      "description": "Skill configuration"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
