@@ -1,12 +1,120 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>AI workflow practice | Operator.ink</title><link rel="stylesheet" href="practice.css">
-<header><a href="/work">Operator.ink work</a></header><main>
-<div class="actions"><button id="lang" type="button" lang="es">Español</button></div>
-<h1 data-copy="title"></h1><p data-copy="intro"></p>
-<div class="pair"><div class="pane"><h2 data-copy="inquiryTitle"></h2><blockquote data-copy="inquiry"></blockquote><h3 data-copy="factsTitle"></h3><p data-copy="facts"></p></div>
-<div class="pane"><h2 data-copy="promptTitle"></h2><pre id="prompt"></pre><button id="copy" type="button" data-copy="copy"></button><output id="copy-status" aria-live="polite"></output><p><a href="https://chatgpt.com/" target="_blank" rel="noopener" data-copy="chat"></a></p></div></div>
-<section><h2 data-copy="reviewTitle"></h2><p data-copy="reviewIntro"></p><form id="review"><label for="draft" data-copy="draftLabel"></label><textarea id="draft" required maxlength="1200"></textarea>
-<label for="next" data-copy="nextLabel"></label><textarea id="next" required maxlength="500"></textarea>
-<fieldset class="controls"><legend data-copy="verify"></legend><label><input type="checkbox" id="facts" required> <span data-copy="checkFacts"></span></label><label><input type="checkbox" id="owner" required> <span data-copy="checkOwner"></span></label></fieldset>
-<div class="actions"><button type="submit" data-copy="approve"></button><button id="restart-practice" type="button" data-copy="reset"></button></div><output id="status" aria-live="polite"></output></form></section>
-</main><script src="workshop.js" defer></script></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Build and test a workflow with AI | Operator.ink</title>
+  <link rel="stylesheet" href="practice.css?v=ruleta-workshop-1">
+  <link rel="stylesheet" href="workshop.css?v=1">
+</head>
+<body class="workshop">
+<header class="workshop-header">
+  <a href="/work" data-copy="home">Operator.ink work</a>
+  <button id="language" type="button" lang="es">Español</button>
+</header>
+<main>
+  <div class="lesson-intro">
+    <h1 data-copy="title">Build and test a workflow with AI</h1>
+    <p data-copy="intro"></p>
+    <p class="lesson-outcome" data-copy="outcome"></p>
+    <nav aria-label="Workshop activities" data-label="navLabel">
+      <a href="#case" data-copy="navCase"></a>
+      <a href="#rules" data-copy="navRules"></a>
+      <a href="#checks" data-copy="navChecks"></a>
+      <a href="#handoff" data-copy="navHandoff"></a>
+    </nav>
+  </div>
+
+  <section class="lesson-case" id="case">
+    <div>
+      <h2 data-copy="caseTitle"></h2>
+      <p data-copy="caseProblem"></p>
+      <p data-copy="caseDecision"></p>
+      <p data-copy="caseRole"></p>
+      <a href="/openworks/demos.html#wheel" data-copy="caseEvidence"></a>
+    </div>
+    <figure class="app-capture">
+      <video controls playsinline preload="none" width="1280" height="720" data-label="videoLabel" poster="https://media.base44.com/images/public/69a891df439583825e4f7f0e/548f5b8c4e5df879c8b5b47a637be488_ruleta-audience.jpg">
+        <source src="https://media.base44.com/videos/public/69a891df439583825e4f7f0e/9aafb2b729f52a19e5043b733420e255_ruleta-spin.webm" type="video/webm">
+      </video>
+      <figcaption data-copy="videoCaption"></figcaption>
+    </figure>
+  </section>
+
+  <section id="rules">
+    <h2 data-copy="rulesTitle"></h2>
+    <p data-copy="rulesIntro"></p>
+    <div class="pair">
+      <div class="pane">
+        <h3 data-copy="briefTitle"></h3>
+        <ol class="steps" id="brief-list"></ol>
+        <p class="fine" data-copy="fixture"></p>
+      </div>
+      <div class="pane">
+        <h3 data-copy="promptTitle"></h3>
+        <pre id="ai-prompt" class="prompt-card"></pre>
+        <div class="actions">
+          <button id="copy-prompt" type="button" data-copy="copyPrompt"></button>
+          <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" data-copy="chat"></a>
+        </div>
+        <output id="prompt-status" aria-live="polite"></output>
+        <details><summary data-copy="promptFollowup"></summary><p data-copy="promptFollowupText"></p></details>
+      </div>
+    </div>
+  </section>
+
+  <section id="checks">
+    <h2 data-copy="checksTitle"></h2>
+    <p data-copy="checksIntro"></p>
+    <form id="rules-form" class="pane rules-form">
+      <fieldset>
+        <legend data-copy="proposal"></legend>
+        <div class="rule-options">
+          <label for="trigger"><span data-copy="trigger"></span><select id="trigger" name="trigger"><option value="select" data-copy="triggerSelect"></option><option value="start" data-copy="triggerStart"></option></select></label>
+          <label for="duplicate"><span data-copy="duplicate"></span><select id="duplicate" name="duplicate"><option value="apply" data-copy="duplicateApply"></option><option value="ignore" data-copy="duplicateIgnore"></option></select></label>
+          <label for="replay"><span data-copy="replay"></span><select id="replay" name="replay"><option value="charge" data-copy="replayCharge"></option><option value="visual" data-copy="replayVisual"></option></select></label>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button type="submit" data-copy="run"></button>
+        <button id="use-rules" type="button" class="secondary" data-copy="useRules"></button>
+        <button id="restart" type="reset" class="secondary" data-copy="reset"></button>
+      </div>
+      <output id="check-status" aria-live="polite"></output>
+    </form>
+    <div id="results" hidden>
+      <h3 data-copy="resultsTitle"></h3>
+      <table class="workshop-results">
+        <caption data-copy="resultCaption"></caption>
+        <thead><tr><th scope="col" data-copy="scenario"></th><th scope="col" data-copy="expected"></th><th scope="col" data-copy="observed"></th><th scope="col" data-copy="result"></th></tr></thead>
+        <tbody id="result-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="handoff">
+    <h2 data-copy="handoffTitle"></h2>
+    <p data-copy="handoffIntro"></p>
+    <label for="transfer" data-copy="transferLabel"></label>
+    <textarea id="transfer" maxlength="800" rows="3" data-placeholder="transferPlaceholder"></textarea>
+    <button id="copy-handoff" type="button" disabled data-copy="copyHandoff"></button>
+    <output id="handoff-status" aria-live="polite"></output>
+  </section>
+
+  <section id="business-transfer">
+    <h2 data-copy="businessTitle"></h2>
+    <p data-copy="businessCase"></p>
+    <p data-copy="businessRule"></p>
+    <p><a href="https://outrightlandscape.com/contact" data-copy="businessLink"></a></p>
+    <details>
+      <summary data-copy="facilitator"></summary>
+      <p data-copy="facilitatorPlan"></p>
+      <p data-copy="facilitatorSuccess"></p>
+    </details>
+  </section>
+</main>
+<noscript><p>Enable JavaScript to run the workshop checks. The <a href="/openworks/demos.html#wheel">recorded La Ruleta case</a> is available on the demonstrations page.</p></noscript>
+<script type="module" src="workshop.js?v=ruleta-1"></script>
+</body>
+</html>

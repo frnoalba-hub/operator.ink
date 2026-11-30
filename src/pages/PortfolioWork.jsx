@@ -338,9 +338,9 @@ export default function PortfolioWork() {
           </Fragment>
         ))}
         <section className="ow-group ow-workshop">
-          <h2>Practice a small-business AI workflow</h2>
-          <p>Try the same inquiry-to-follow-up exercise in English or Spanish.</p>
-          <a href="/openworks/workshop.html">Open the workshop practice</a>
+          <h2>Build and test a workflow with AI</h2>
+          <p>Use the original La Ruleta app to write and check an AI-assisted workflow. Then apply the same method to a real estimate intake. Available in English and Spanish.</p>
+          <a href="/openworks/workshop.html">Open the hands-on workshop</a>
         </section>
       </div>
     </div>

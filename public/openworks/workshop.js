@@ -1,32 +1,181 @@
-const copy = {"en":{"title":"From inquiry to follow-up","intro":"Practice on a fictional cleaning inquiry. Use AI for the draft, then check and approve the next step yourself. This exercise sends no messages and creates no bookings.","inquiryTitle":"Customer inquiry","inquiry":"Could you clean a two-bedroom apartment in Pasadena next week? Please include the oven. Weekday mornings are best.","factsTitle":"What needs checking","facts":"Ask about floor area and access. Check the actual schedule and pricing before making any commitments.","promptTitle":"Prompt for ChatGPT","copy":"Copy prompt and inquiry","chat":"Open ChatGPT for the practice","reviewTitle":"Review the draft","reviewIntro":"This example intentionally invents a time and price. Replace them with what you can verify. You can also paste a new draft after testing the prompt.","draftLabel":"Customer reply draft","nextLabel":"Owner and tentative follow-up","verify":"Approval checks","checkFacts":"I checked facts, dates and prices and removed unconfirmed promises.","checkOwner":"I assigned the next step and left the appointment tentative.","approve":"Approve locally","reset":"Restart practice","approved":"Practice follow-up approved locally.","sample":"We can clean your apartment on Tuesday at 9 a.m. for $140.","prompt":"Using only the fictional inquiry, list confirmed facts, missing details, a reply of under 100 words and an internal next step. Leave price, access, appointment and commitments pending. The owner reviews and sends the message.","copied":"Prompt copied.","manual":"Select the prompt and copy it manually."},"es":{"title":"De la consulta al seguimiento","intro":"Practica con una solicitud de limpieza ficticia. Usa IA para el borrador y revisa tú el siguiente paso. Este ejercicio no envía mensajes ni reserva citas.","inquiryTitle":"Consulta del cliente","inquiry":"¿Pueden limpiar un departamento de dos recámaras en Pasadena la próxima semana? Incluyan el horno. Prefiero las mañanas entre semana.","factsTitle":"Qué falta verificar","facts":"Pregunta por el tamaño y el acceso. Verifica el horario y el precio antes de comprometerte.","promptTitle":"Prompt para ChatGPT","copy":"Copiar prompt y consulta","chat":"Abrir ChatGPT para la práctica","reviewTitle":"Revisa el borrador","reviewIntro":"El ejemplo inventa un horario y un precio a propósito. Corrige los compromisos o pega un nuevo borrador después de probar el prompt.","draftLabel":"Borrador para el cliente","nextLabel":"Responsable y seguimiento tentativo","verify":"Revisión antes de aprobar","checkFacts":"Verifiqué los hechos, fechas y precios y retiré las promesas sin confirmar.","checkOwner":"Asigno el siguiente paso. La cita queda tentativa.","approve":"Aprobar en la práctica","reset":"Reiniciar práctica","approved":"Seguimiento aprobado en la práctica.","sample":"Podemos limpiar el departamento el martes a las nueve por $140.","prompt":"Usa solo la consulta ficticia. Devuelve hechos confirmados, datos faltantes, una respuesta de menos de 100 palabras y un paso interno. Deja pendientes los precios, el acceso, la cita y los compromisos. El negocio revisa y envía.","copied":"Prompt copiado.","manual":"Selecciona el prompt y cópialo."}};
-let language = 'en';
-const form = document.querySelector('#review');
-const languageButton = document.querySelector('#lang');
-const prompt = document.querySelector('#prompt');
-const status = document.querySelector('#status');
-const draft = document.querySelector('#draft');
-const clipboardStatus = document.querySelector('#copy-status');
-function render(preserveDraft = false) {
-  const text = copy[language];
-  document.documentElement.lang = language;
-  languageButton.textContent = language === 'en' ? 'Español' : 'English';
-  languageButton.lang = language === 'en' ? 'es' : 'en';
-  for (const node of document.querySelectorAll('[data-copy]')) node.textContent = text[node.dataset.copy];
-  prompt.textContent = text.prompt + '\n\n' + text.inquiry;
-  if (!preserveDraft) draft.value = text.sample;
-  status.textContent = '';
-  clipboardStatus.textContent = '';
+import { workshopCopy } from './workshop-copy.js?v=1';
+
+const scenarios = [
+  { events: ['gift-1', 'gift-1'], expected: { turns: 1, saved: 0, phase: 'waiting' } },
+  { events: ['gift-1', 'select'], expected: { turns: 1, saved: 0, phase: 'selected' } },
+  { events: ['gift-1', 'select', 'start'], expected: { turns: 0, saved: 1, phase: 'result' } },
+  { events: ['gift-1', 'gift-2', 'select', 'start', 'replay'], expected: { turns: 1, saved: 1, phase: 'replayed' } },
+];
+
+function startSpin(state) {
+  if (state.phase !== 'selected' || state.turns < 1) return;
+  state.turns--;
+  state.saved++;
+  state.phase = 'result';
 }
-languageButton.addEventListener('click',()=> {
-  const edited = draft.value !== copy[language].sample;
+
+function trace(events, rules) {
+  const state = { turns: 0, saved: 0, phase: 'waiting' };
+  const gifts = new Set();
+  for (const event of events) {
+    if (event.startsWith('gift-')) {
+      if (rules.duplicate === 'apply' || !gifts.has(event)) state.turns++;
+      gifts.add(event);
+    }
+    if (event === 'select' && state.turns > 0) {
+      state.phase = 'selected';
+      if (rules.trigger === 'select') startSpin(state);
+    }
+    if (event === 'start') startSpin(state);
+    if (event === 'replay' && state.phase === 'result') {
+      if (rules.replay === 'charge' && state.turns > 0) state.turns--;
+      state.phase = 'replayed';
+    }
+  }
+  return state;
+}
+
+const select = id => document.getElementById(id);
+const rulesForm = select('rules-form');
+const resultSection = select('results');
+const resultRows = select('result-rows');
+const status = select('check-status');
+const handoff = select('copy-handoff');
+const languageButton = select('language');
+let language = 'en';
+let results;
+let changed = false;
+
+function prompt(copy) {
+  return [copy.briefTitle, ...copy.brief.map(rule => '– ' + rule), '', copy.promptTask].join('\n');
+}
+
+function stateLabel(state, copy) {
+  return [copy.phase[state.phase], copy.turns(state.turns), copy.saved(state.saved)].join(' · ');
+}
+
+function renderResults() {
+  const copy = workshopCopy[language];
+  resultSection.hidden = !results;
+  resultRows.replaceChildren();
+  handoff.disabled = true;
+  status.textContent = changed ? copy.changed : '';
+  if (!results) return;
+
+  results.forEach(({ expected, observed, passed }, index) => {
+    const row = document.createElement('tr');
+    const name = document.createElement('th');
+    name.scope = 'row';
+    name.textContent = copy.testNames[index];
+    row.append(name);
+    for (const state of [expected, observed]) {
+      const cell = document.createElement('td');
+      cell.textContent = stateLabel(state, copy);
+      row.append(cell);
+    }
+    const result = document.createElement('td');
+    result.textContent = passed ? copy.pass : copy.fail;
+    result.className = passed ? 'pass' : 'fail';
+    row.append(result);
+    resultRows.append(row);
+  });
+  const passed = results.filter(result => result.passed).length;
+  const allPassed = passed === results.length;
+  status.textContent = copy.score(passed, results.length) + ' ' + (allPassed ? copy.ready : copy.tryAgain);
+  handoff.disabled = !allPassed;
+}
+
+function render() {
+  const copy = workshopCopy[language];
+  document.documentElement.lang = language;
+  document.title = copy.title + ' | Operator.ink';
+  languageButton.textContent = copy.alternate;
+  languageButton.lang = copy.alternateLang;
+  document.querySelectorAll('[data-copy]').forEach(element => {
+    element.textContent = copy[element.dataset.copy];
+  });
+  document.querySelectorAll('[data-label]').forEach(element => {
+    element.setAttribute('aria-label', copy[element.dataset.label]);
+  });
+  document.querySelectorAll('[data-placeholder]').forEach(element => {
+    element.placeholder = copy[element.dataset.placeholder];
+  });
+  select('brief-list').replaceChildren(...copy.brief.map(rule => {
+    const item = document.createElement('li');
+    item.textContent = rule;
+    return item;
+  }));
+  select('ai-prompt').textContent = prompt(copy);
+  select('prompt-status').replaceChildren();
+  select('handoff-status').replaceChildren();
+  renderResults();
+}
+
+function run() {
+  changed = false;
+  const rules = Object.fromEntries(new FormData(rulesForm));
+  results = scenarios.map(({ events, expected }) => {
+    const observed = trace(events, rules);
+    const passed = expected.turns === observed.turns && expected.saved === observed.saved && expected.phase === observed.phase;
+    return { expected, observed, passed };
+  });
+  select('handoff-status').replaceChildren();
+  renderResults();
+}
+
+async function copyText(value, target) {
+  const copy = workshopCopy[language];
+  try {
+    await navigator.clipboard.writeText(value);
+    target.textContent = copy.copied;
+  } catch {
+    const text = document.createElement('textarea');
+    text.readOnly = true;
+    text.value = value;
+    text.setAttribute('aria-label', copy.copyHelp);
+    target.replaceChildren(copy.copyHelp, text);
+    text.select();
+  }
+}
+
+languageButton.addEventListener('click', () => {
   language = language === 'en' ? 'es' : 'en';
-  render(edited);
+  render();
 });
-document.querySelector('#copy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(prompt.textContent); clipboardStatus.textContent=copy[language].copied; }
-  catch { clipboardStatus.textContent=copy[language].manual; }
+rulesForm.addEventListener('submit', event => {
+  event.preventDefault();
+  run();
 });
-form.addEventListener('submit', event => {event.preventDefault(); status.textContent = copy[language].approved;});
-form.addEventListener('input', () => {status.textContent='';});
-document.querySelector('#restart-practice').addEventListener('click',()=>{form.reset();render();});
+rulesForm.addEventListener('change', () => {
+  results = undefined;
+  changed = true;
+  select('handoff-status').replaceChildren();
+  renderResults();
+});
+rulesForm.addEventListener('reset', () => {
+  results = undefined;
+  changed = false;
+  select('handoff-status').replaceChildren();
+  renderResults();
+});
+select('use-rules').addEventListener('click', () => {
+  select('trigger').value = 'start';
+  select('duplicate').value = 'ignore';
+  select('replay').value = 'visual';
+  run();
+});
+select('copy-prompt').addEventListener('click', () => copyText(prompt(workshopCopy[language]), select('prompt-status')));
+handoff.addEventListener('click', () => {
+  if (!results?.every(result => result.passed)) return;
+  const copy = workshopCopy[language];
+  const tests = results.map(({ expected, observed }, index) =>
+    [copy.testNames[index], copy.expected + ' — ' + stateLabel(expected, copy),
+      copy.observed + ' — ' + stateLabel(observed, copy), copy.pass].join(' | ')
+  );
+  const lines = [copy.handoffHeading, copy.workshopOnly, '', ...copy.brief, '', ...tests, '', copy.nextStep];
+  const note = select('transfer').value.trim();
+  if (note) lines.push('', copy.transferLabel, note);
+  copyText(lines.join('\n'), select('handoff-status'));
+});
+
 render();
