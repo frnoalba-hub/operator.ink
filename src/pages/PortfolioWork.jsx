@@ -111,9 +111,9 @@ const groups = {
     [
       "Blender character development",
       "Local 3D production study",
-      "A custom animated heart character with lighting, materials and movement for livestream presentation.",
-      "The overlay needed a consistent visual identity and a way to revise materials without breaking existing animation.",
-      "Versioned Blender files preserve the model, rig, animation actions and lighting alternatives.",
+      "A custom Mimic chest and heart character with modeled materials, rigging and animation.",
+      "The creator effects needed original characters and a way to revise materials while preserving the motion.",
+      "Versioned Blender files preserve the Mimic and heart models, the rig, animation actions and lighting alternatives.",
       "I directed the look development and reviewed preservation checks covering 113 objects, 13 actions and 897 sampled motion values.",
       "blender"
     ],
@@ -256,6 +256,10 @@ const groups = {
 };
 const englishSteps = ['Speak a practice phrase', 'Review the flagged word', 'Repeat just that word'];
 const ruletaStill = 'https://media.base44.com/images/public/69a891df439583825e4f7f0e/548f5b8c4e5df879c8b5b47a637be488_ruleta-audience.jpg';
+const creatorStills = {
+  'operator-live': ['https://media.base44.com/images/public/69a891df439583825e4f7f0e/ebaa9a912ce9e842ad45bfcc0163c79e_operator-live.jpg', 'Original Operator Live catalog with a gift jar, tap leaderboard and gift notification'],
+  'top-taps': ['https://media.base44.com/images/public/69a891df439583825e4f7f0e/8d1c583b26f38f3f30c29ea095d5c30b_top-taps.jpg', 'Original Top Taps interface with a one-tap lead visible on the scoreboard'],
+};
 const liveSites = {
   outright: 'https://outrightlandscape.com/',
   coretix: 'https://dentalcoreinstruments.com/',
@@ -266,8 +270,10 @@ const demoIds = new Set(['wheel', 'english', 'outright', 'method', ...groups['Cr
 
 function Project({ project, featured = false }) {
   const [name, status, description, problem, implementation, evidence, demo] = project;
+  const creatorStill = creatorStills[demo];
   return (
     <article className={`ow-project${featured ? ' ow-project--featured' : ''}`}>
+      {creatorStill && <img className="ow-project__creator-still" src={creatorStill[0]} alt={creatorStill[1]} width="1100" height="660" loading="lazy" />}
       {demo === 'wheel' && (
         <figure className="ow-project__capture">
           <img src={ruletaStill} alt="La Ruleta Embrujada broadcast view with the free, 1K gift and 10K taps wheels" width="1280" height="720" />
@@ -322,6 +328,9 @@ export default function PortfolioWork() {
             {index === 3 && <PortfolioSearch />}
             <section className="ow-group" aria-labelledby={anchor(title)}>
               <h2 id={anchor(title)}>{title}</h2>
+              {title === 'Creator technology' && (
+                <p className="ow-group__media-link"><a href="/openworks/demos.html#creator">See the original TikTok LIVE overlays in action</a></p>
+              )}
               <div className="ow-projects">
                 {projects.map(project => <Project key={project[0]} project={project} featured={index < 2} />)}
               </div>

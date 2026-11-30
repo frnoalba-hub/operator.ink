@@ -15,6 +15,8 @@
 .ow-project__capture { margin:0; align-self:stretch; background:#151021; color:#fffaf1; display:grid; align-content:center; }
 .ow-project__capture img { width:100%; height:auto; display:block; }
 .ow-project__capture figcaption { padding:.65rem 1rem; font-size:.85rem; }
+.ow-project__creator-still { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:contain; background:#181525; }
+.ow-group__media-link { margin:0 0 1rem; }
 .ow-workflow { background:#1c4439; color:#fffaf1; padding:clamp(1.3rem,4.5vw,3.8rem); }
 .ow-workflow p { font-weight:750; margin:0 0 1rem; }
 .ow-workflow ol { padding-left:1.3rem; margin:0; }
