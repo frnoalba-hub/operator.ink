@@ -254,10 +254,8 @@ const groups = {
     ]
   ]
 };
-const workflowPreviews = {
-  wheel: ['Receive an entry', 'Approve the participant', 'Spin and debit one credit'],
-  english: ['Speak a practice phrase', 'Review the flagged word', 'Repeat just that word'],
-};
+const englishSteps = ['Speak a practice phrase', 'Review the flagged word', 'Repeat just that word'];
+const ruletaStill = 'https://media.base44.com/images/public/69a891df439583825e4f7f0e/548f5b8c4e5df879c8b5b47a637be488_ruleta-audience.jpg';
 const liveSites = {
   outright: 'https://outrightlandscape.com/',
   coretix: 'https://dentalcoreinstruments.com/',
@@ -268,13 +266,18 @@ const demoIds = new Set(['wheel', 'english', 'outright', 'method', ...groups['Cr
 
 function Project({ project, featured = false }) {
   const [name, status, description, problem, implementation, evidence, demo] = project;
-  const steps = featured && workflowPreviews[demo];
   return (
     <article className={`ow-project${featured ? ' ow-project--featured' : ''}`}>
-      {steps && (
+      {demo === 'wheel' && (
+        <figure className="ow-project__capture">
+          <img src={ruletaStill} alt="La Ruleta Embrujada broadcast view with the free, 1K gift and 10K taps wheels" width="1280" height="720" />
+          <figcaption>Captured from the app’s broadcast view</figcaption>
+        </figure>
+      )}
+      {demo === 'english' && (
         <div className="ow-workflow">
           <p>How it works</p>
-          <ol>{steps.map(step => <li key={step}>{step}</li>)}</ol>
+          <ol>{englishSteps.map(step => <li key={step}>{step}</li>)}</ol>
         </div>
       )}
       <div className="ow-project__content">
@@ -290,7 +293,7 @@ function Project({ project, featured = false }) {
           </dl>
         </details>
         <div className="ow-actions">
-          {demoIds.has(demo) && <a href={`/openworks/demos.html#${demo}`}>{name} demo</a>}
+          {demoIds.has(demo) && <a href={`/openworks/demos.html#${demo}`}>{demo === 'wheel' ? 'Watch La Ruleta Embrujada in the app' : name + ' demo'}</a>}
           {liveSites[demo] && <a href={liveSites[demo]} aria-label={'Visit the ' + name + ' website'}>Visit the website</a>}
         </div>
       </div>

@@ -1,22 +1,3 @@
-const buttons = [...document.querySelectorAll('[data-wheel]')];
-const wheelStatus = document.querySelector('#wheel-status');
-const wheelResult = document.querySelector('#wheel-result');
-const wheelDiscs = [...document.querySelectorAll('.wheel-display span')];
-let state = 'empty';
-const transitions = { empty:'receive', pending:'approve', approved:'spin' };
-const captions = { empty:'Queue empty · 0 credits', pending:'Demo Viewer · 1 earned credit · approval pending', approved:'Demo Viewer · 1 credit · approved', spun:'Demo Viewer · 0 credits · one credit consumed' };
-function updateWheel() {
-  for (const button of buttons) button.disabled = button.dataset.wheel !== 'reset' && button.dataset.wheel !== transitions[state];
-  wheelStatus.textContent = captions[state];
-  wheelResult.textContent = state === 'spun' ? 'Demo Viewer · Tell a 10-second ghost story' : 'Waiting for the host';
-  for (const disc of wheelDiscs) disc.classList.toggle('spinning', state === 'spun');
-}
-for (const button of buttons) button.addEventListener('click', () => {
-  const action = button.dataset.wheel;
-  if (action === 'reset') state = 'empty';
-  else if (action === transitions[state]) state = {receive:'pending',approve:'approved',spin:'spun'}[action];
-  updateWheel();
-});
 const miss = document.querySelector('#english-miss');
 const repair = document.querySelector('#english-repair');
 const word = document.querySelector('#english-word');
