@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import SEO from '@/components/SEO';
 import StickyNav from '@/components/StickyNav';
 import SiteFooter from '@/components/SiteFooter';
@@ -223,6 +224,8 @@ export default function Home() {
                   A new website is useful. A working path from discovery to response, quote, delivery, and follow-up is more useful.
                 </p>
               </header>
+
+              <p><Link to="/work" className="signal-action">View selected work</Link></p>
 
               <div className="profile-work__rows">
                 {workLanes.map((lane) => (

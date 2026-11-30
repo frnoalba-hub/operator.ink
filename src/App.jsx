@@ -5,6 +5,7 @@ import { pagesConfig } from './pages.config'
 import { BrowserRouter as Router, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import PageNotFound from './lib/PageNotFound';
+import Work from '@/pages/Work';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import SEO from '@/components/SEO';
@@ -131,6 +132,7 @@ const AuthenticatedApp = () => {
           }
         />
       ))}
+      <Route path="/work" element={<Work />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

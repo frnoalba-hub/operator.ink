@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>AI workflow practice | Operator.ink</title><link rel="stylesheet" href="practice.css">
+<header><a href="/work">Operator.ink work</a></header><main>
+<div class="actions"><button id="lang" type="button" lang="es">Español</button></div>
+<h1 data-copy="title"></h1><p data-copy="intro"></p>
+<div class="pair"><div class="pane"><h2 data-copy="inquiryTitle"></h2><blockquote data-copy="inquiry"></blockquote><h3 data-copy="factsTitle"></h3><p data-copy="facts"></p></div>
+<div class="pane"><h2 data-copy="promptTitle"></h2><pre id="prompt"></pre><button id="copy" type="button" data-copy="copy"></button><output id="copy-status" aria-live="polite"></output><p><a href="https://chatgpt.com/" target="_blank" rel="noopener" data-copy="chat"></a></p></div></div>
+<section><h2 data-copy="reviewTitle"></h2><p data-copy="reviewIntro"></p><form id="review"><label for="draft" data-copy="draftLabel"></label><textarea id="draft" required maxlength="1200"></textarea>
+<label for="next" data-copy="nextLabel"></label><textarea id="next" required maxlength="500"></textarea>
+<fieldset class="controls"><legend data-copy="verify"></legend><label><input type="checkbox" id="facts" required> <span data-copy="checkFacts"></span></label><label><input type="checkbox" id="owner" required> <span data-copy="checkOwner"></span></label></fieldset>
+<div class="actions"><button type="submit" data-copy="approve"></button><button id="restart-practice" type="button" data-copy="reset"></button></div><output id="status" aria-live="polite"></output></form></section>
+</main><script src="workshop.js" defer></script></html>
