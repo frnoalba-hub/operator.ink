@@ -299,6 +299,7 @@ function Project({ project, featured = false }) {
           </dl>
         </details>
         <div className="ow-actions">
+          {demo === 'outright' && <a href="/openworks/workshop.html">See the small-business workshop</a>}
           {demoIds.has(demo) && <a href={`/openworks/demos.html#${demo}`}>{demo === 'wheel' ? 'Watch La Ruleta Embrujada in the app' : name + ' demo'}</a>}
           {liveSites[demo] && <a href={liveSites[demo]} aria-label={'Visit the ' + name + ' website'}>Visit the website</a>}
         </div>
@@ -337,11 +338,6 @@ export default function PortfolioWork() {
             </section>
           </Fragment>
         ))}
-        <section className="ow-group ow-workshop">
-          <h2>Build and test a workflow with AI</h2>
-          <p>Use the original La Ruleta app to write and check an AI-assisted workflow. Then apply the same method to a real estimate intake. Available in English and Spanish.</p>
-          <a href="/openworks/workshop.html">Open the hands-on workshop</a>
-        </section>
       </div>
     </div>
   );

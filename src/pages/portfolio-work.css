@@ -24,7 +24,7 @@
 .ow-project__content { padding:clamp(1.15rem,3vw,2.45rem); }
 .ow-status { color:var(--ow-accent); font-size:.79rem; font-weight:750; margin:0 0 .8rem; }
 .ow-project h3 { font-size:clamp(1.55rem,3.2vw,2.3rem); letter-spacing:-.045em; line-height:1.05; font-weight:800; margin:0 0 .85rem; }
-.ow-project p,.ow-project dd,.ow-workshop p { line-height:1.55; }
+.ow-project p,.ow-project dd { line-height:1.55; }
 .ow-project details { border-top:1px solid var(--ow-line); padding-top:.9rem; margin-top:1.05rem; }
 .ow-project summary { cursor:pointer; color:var(--ow-accent); font-weight:750; }
 .ow-project dt { font-weight:750; margin-top:.8rem; }

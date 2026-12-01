@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Build and test a workflow with AI | Operator.ink</title>
-  <link rel="stylesheet" href="practice.css?v=ruleta-workshop-1">
-  <link rel="stylesheet" href="workshop.css?v=1">
+  <title>Follow up on estimate requests | Operator.ink</title>
+  <link rel="stylesheet" href="practice.css?v=outright-workshop-1">
+  <link rel="stylesheet" href="workshop.css?v=outright-1">
 </head>
 <body class="workshop">
 <header class="workshop-header">
@@ -15,106 +15,75 @@
 </header>
 <main>
   <div class="lesson-intro">
-    <h1 data-copy="title">Build and test a workflow with AI</h1>
-    <p data-copy="intro"></p>
-    <p class="lesson-outcome" data-copy="outcome"></p>
-    <nav aria-label="Workshop activities" data-label="navLabel">
-      <a href="#case" data-copy="navCase"></a>
-      <a href="#rules" data-copy="navRules"></a>
-      <a href="#checks" data-copy="navChecks"></a>
-      <a href="#handoff" data-copy="navHandoff"></a>
-    </nav>
+    <p class="lesson-purpose" data-copy="duration">Small-business workshop · 45 minutes</p>
+    <h1 data-copy="title">Follow up on estimate requests</h1>
+    <p data-copy="intro">Work through one estimate request with us. Use AI to prepare a reply, review it together, and decide who will follow up and when.</p>
+    <a class="button" href="#example" data-copy="start">See a worked example</a>
   </div>
 
-  <section class="lesson-case" id="case">
+  <section class="workshop-case" id="outright">
     <div>
-      <h2 data-copy="caseTitle"></h2>
-      <p data-copy="caseProblem"></p>
-      <p data-copy="caseDecision"></p>
-      <p data-copy="caseRole"></p>
-      <a href="/openworks/demos.html#wheel" data-copy="caseEvidence"></a>
+      <h2 data-copy="caseTitle">The workflow we built for Outright Landscape</h2>
+      <p data-copy="caseIntro"></p>
+      <ol class="case-flow">
+        <li data-copy="intake"></li>
+        <li data-copy="ownerView"></li>
+        <li data-copy="followup"></li>
+      </ol>
+      <a href="https://outrightlandscape.com/contact" data-copy="sourceLink">See Outright’s live estimate form</a>
     </div>
-    <figure class="app-capture">
-      <video controls playsinline preload="none" width="1280" height="720" data-label="videoLabel" poster="https://media.base44.com/images/public/69a891df439583825e4f7f0e/548f5b8c4e5df879c8b5b47a637be488_ruleta-audience.jpg">
-        <source src="https://media.base44.com/videos/public/69a891df439583825e4f7f0e/9aafb2b729f52a19e5043b733420e255_ruleta-spin.webm" type="video/webm">
-      </video>
-      <figcaption data-copy="videoCaption"></figcaption>
+    <figure class="case-capture">
+      <a href="https://media.base44.com/images/public/69a891df439583825e4f7f0e/1dbec19e3cc02eebf97e10f4f2db8503_outright-owner-inbox.jpg">
+        <img src="https://media.base44.com/images/public/69a891df439583825e4f7f0e/1dbec19e3cc02eebf97e10f4f2db8503_outright-owner-inbox.jpg" width="896" height="697" data-alt="captureAlt" alt="Real Outright Leads and Inquiries screen with one sample irrigation inquiry">
+      </a>
+      <figcaption data-copy="captureCaption"></figcaption>
     </figure>
   </section>
 
-  <section id="rules">
-    <h2 data-copy="rulesTitle"></h2>
-    <p data-copy="rulesIntro"></p>
-    <div class="pair">
-      <div class="pane">
-        <h3 data-copy="briefTitle"></h3>
-        <ol class="steps" id="brief-list"></ol>
-        <p class="fine" data-copy="fixture"></p>
+  <section id="example">
+    <h2 data-copy="exampleTitle">Walk through an estimate request</h2>
+    <p data-copy="exampleIntro"></p>
+    <div class="pair worked-example">
+      <div class="pane source-inquiry">
+        <p class="lesson-purpose" data-copy="sampleLabel"></p>
+        <h3 data-copy="sampleTitle"></h3>
+        <blockquote data-copy="sampleText"></blockquote>
+        <dl class="inquiry-facts">
+          <dt data-copy="confirmed"></dt><dd data-copy="knownFacts"></dd>
+          <dt data-copy="missing"></dt><dd data-copy="unknownFacts"></dd>
+        </dl>
       </div>
-      <div class="pane">
-        <h3 data-copy="promptTitle"></h3>
-        <pre id="ai-prompt" class="prompt-card"></pre>
+      <div class="pane reply-panel">
+        <p id="step-label" class="lesson-purpose"></p>
+        <h3 id="reply-title"></h3>
+        <div id="reply-detail"></div>
         <div class="actions">
-          <button id="copy-prompt" type="button" data-copy="copyPrompt"></button>
-          <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" data-copy="chat"></a>
+          <button id="advance" type="button"></button>
+          <button id="copy-reply" class="secondary" type="button" hidden data-copy="copyReply"></button>
         </div>
-        <output id="prompt-status" aria-live="polite"></output>
-        <details><summary data-copy="promptFollowup"></summary><p data-copy="promptFollowupText"></p></details>
+        <output id="reply-status" aria-live="polite"></output>
       </div>
     </div>
-  </section>
-
-  <section id="checks">
-    <h2 data-copy="checksTitle"></h2>
-    <p data-copy="checksIntro"></p>
-    <form id="rules-form" class="pane rules-form">
-      <fieldset>
-        <legend data-copy="proposal"></legend>
-        <div class="rule-options">
-          <label for="trigger"><span data-copy="trigger"></span><select id="trigger" name="trigger"><option value="select" data-copy="triggerSelect"></option><option value="start" data-copy="triggerStart"></option></select></label>
-          <label for="duplicate"><span data-copy="duplicate"></span><select id="duplicate" name="duplicate"><option value="apply" data-copy="duplicateApply"></option><option value="ignore" data-copy="duplicateIgnore"></option></select></label>
-          <label for="replay"><span data-copy="replay"></span><select id="replay" name="replay"><option value="charge" data-copy="replayCharge"></option><option value="visual" data-copy="replayVisual"></option></select></label>
-        </div>
-      </fieldset>
-      <div class="actions">
-        <button type="submit" data-copy="run"></button>
-        <button id="use-rules" type="button" class="secondary" data-copy="useRules"></button>
-        <button id="restart" type="reset" class="secondary" data-copy="reset"></button>
-      </div>
-      <output id="check-status" aria-live="polite"></output>
-    </form>
-    <div id="results" hidden>
-      <h3 data-copy="resultsTitle"></h3>
-      <table class="workshop-results">
-        <caption data-copy="resultCaption"></caption>
-        <thead><tr><th scope="col" data-copy="scenario"></th><th scope="col" data-copy="expected"></th><th scope="col" data-copy="observed"></th><th scope="col" data-copy="result"></th></tr></thead>
-        <tbody id="result-rows"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section id="handoff">
-    <h2 data-copy="handoffTitle"></h2>
-    <p data-copy="handoffIntro"></p>
-    <label for="transfer" data-copy="transferLabel"></label>
-    <textarea id="transfer" maxlength="800" rows="3" data-placeholder="transferPlaceholder"></textarea>
-    <button id="copy-handoff" type="button" disabled data-copy="copyHandoff"></button>
-    <output id="handoff-status" aria-live="polite"></output>
   </section>
 
   <section id="business-transfer">
-    <h2 data-copy="businessTitle"></h2>
-    <p data-copy="businessCase"></p>
-    <p data-copy="businessRule"></p>
-    <p><a href="https://outrightlandscape.com/contact" data-copy="businessLink"></a></p>
+    <h2 data-copy="sessionTitle">What we work on together</h2>
+    <p data-copy="sessionIntro"></p>
+    <ol class="session-list">
+      <li><strong data-copy="sessionFirstTime"></strong><span data-copy="sessionFirst"></span></li>
+      <li><strong data-copy="sessionSecondTime"></strong><span data-copy="sessionSecond"></span></li>
+      <li><strong data-copy="sessionThirdTime"></strong><span data-copy="sessionThird"></span></li>
+      <li><strong data-copy="sessionFourthTime"></strong><span data-copy="sessionFourth"></span></li>
+    </ol>
+    <p class="session-outcome" data-copy="sessionOutcome"></p>
     <details>
-      <summary data-copy="facilitator"></summary>
-      <p data-copy="facilitatorPlan"></p>
-      <p data-copy="facilitatorSuccess"></p>
+      <summary data-copy="optionalPrompt"></summary>
+      <pre id="sample-prompt"></pre>
+      <div class="actions"><button type="button" class="secondary" id="copy-prompt" data-copy="copyPrompt"></button></div>
+      <output id="prompt-status" aria-live="polite"></output>
     </details>
   </section>
 </main>
-<noscript><p>Enable JavaScript to run the workshop checks. The <a href="/openworks/demos.html#wheel">recorded La Ruleta case</a> is available on the demonstrations page.</p></noscript>
-<script type="module" src="workshop.js?v=ruleta-1"></script>
+<script type="module" src="workshop.js?v=outright-1"></script>
 </body>
 </html>
